@@ -1,0 +1,105 @@
+# 1. Tout est interdit en entrée pour les Pods du projet
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: fleetman-refuser-tout
+spec:
+  podSelector:
+    matchLabels:
+      projet: fleetman
+  policyTypes:
+    - Ingress
+---
+# 2. La webapp est ouverte à tous sur le port 80 (NodePort)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: autoriser-webapp
+spec:
+  podSelector:
+    matchLabels:
+      app: fleetman-webapp
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - port: 80
+---
+# 3. Seule la webapp peut joindre l'api-gateway
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: autoriser-api-gateway
+spec:
+  podSelector:
+    matchLabels:
+      app: fleetman-api-gateway
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: fleetman-webapp
+      ports:
+        - port: 8080
+---
+# 4. Seule l'api-gateway peut joindre le tracker
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: autoriser-tracker
+spec:
+  podSelector:
+    matchLabels:
+      app: fleetman-position-tracker
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: fleetman-api-gateway
+      ports:
+        - port: 8080
+---
+# 5. Seuls le simulator et le tracker peuvent joindre la queue
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: autoriser-queue
+spec:
+  podSelector:
+    matchLabels:
+      app: fleetman-queue
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: fleetman-position-simulator
+        - podSelector:
+            matchLabels:
+              app: fleetman-position-tracker
+      ports:
+        - port: 61616
+---
+# 6. Seul le tracker peut joindre MongoDB
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: autoriser-mongodb
+spec:
+  podSelector:
+    matchLabels:
+      app: fleetman-mongodb
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: fleetman-position-tracker
+      ports:
+        - port: 27017
