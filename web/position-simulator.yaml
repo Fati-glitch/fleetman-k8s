@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fleetman-position-simulator
+spec:
+  replicas: 1                            # sinon chaque camion serait envoyé en double
+  selector:
+    matchLabels:
+      app: fleetman-position-simulator
+  template:
+    metadata:
+      labels:
+        app: fleetman-position-simulator
+        projet: fleetman
+    spec:
+      tolerations:                       # bloc commun : recréer le Pod ailleurs 30 s après la panne d'un nœud
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+      containers:
+        - name: position-simulator
+          image: supinfo4kube/position-simulator:1.1.0
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: production-microservice
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fleetman-position-simulator
+spec:
+  type: ClusterIP
+  selector:
+    app: fleetman-position-simulator
+  ports:
+    - port: 8080

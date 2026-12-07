@@ -1,0 +1,10 @@
+# Uniquement pour les tests sur k3d : ce fichier n'est PAS rendu.
+# Il crée une classe de stockage "fleetman-nfs" qui utilise en réalité
+# le disque local de k3d, pour que le PVC de MongoDB marche sans modification.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: fleetman-nfs
+provisioner: rancher.io/local-path
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete

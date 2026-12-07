@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fleetman-queue
+spec:
+  replicas: 1                            # un seul broker ActiveMQ
+  selector:
+    matchLabels:
+      app: fleetman-queue
+  template:
+    metadata:
+      labels:
+        app: fleetman-queue
+        projet: fleetman
+    spec:
+      tolerations:                       # bloc commun : recréer le Pod ailleurs 30 s après la panne d'un nœud
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+      containers:
+        - name: queue
+          image: supinfo4kube/queue:1.1.0
+          ports:
+            - containerPort: 8161        # console d'administration ActiveMQ
+            - containerPort: 61616       # port où arrivent les messages
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fleetman-queue                   # ce nom est utilisé par le simulator et le tracker
+spec:
+  type: ClusterIP                        # interne au cluster
+  selector:
+    app: fleetman-queue
+  ports:
+    - name: admin
+      port: 8161
+    - name: endpoint
+      port: 61616
