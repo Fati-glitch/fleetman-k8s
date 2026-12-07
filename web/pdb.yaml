@@ -1,0 +1,29 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: fleetman-webapp
+spec:
+  minAvailable: 1                        # toujours au moins 1 Pod webapp en marche
+  selector:
+    matchLabels:
+      app: fleetman-webapp
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: fleetman-api-gateway
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: fleetman-api-gateway
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: fleetman-position-tracker
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: fleetman-position-tracker

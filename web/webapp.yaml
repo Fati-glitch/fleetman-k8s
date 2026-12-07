@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fleetman-webapp
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: fleetman-webapp
+  template:
+    metadata:
+      labels:
+        app: fleetman-webapp
+        projet: fleetman
+    spec:
+      tolerations:                       # bloc commun : recréer le Pod ailleurs 30 s après la panne d'un nœud
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: 30
+      topologySpreadConstraints:         # répartir les replicas sur les 2 workers
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: fleetman-webapp
+      containers:
+        - name: webapp
+          image: supinfo4kube/web-app:1.1.0
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fleetman-webapp
+spec:
+  type: NodePort                         # le seul composant ouvert vers l'extérieur
+  selector:
+    app: fleetman-webapp
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080                    # http://<IP d'un nœud>:30080
