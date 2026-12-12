@@ -1,0 +1,26 @@
+ENV["VAGRANT_DEFAULT_PROVIDER"] = "vmware_desktop"           # utiliser VMware par défaut
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-22.04"                     # Ubuntu 22.04 (compatible VMware)
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  # nom de la VM => [IP fixe, RAM en Mo]
+  nodes = {
+    "k8s-master"  => ["192.168.60.10", 2048],
+    "k8s-worker1" => ["192.168.60.11", 3072],
+    "k8s-worker2" => ["192.168.60.12", 3072],
+  }
+
+  nodes.each do |name, (ip, mem)|
+    config.vm.define name do |node|
+      node.vm.hostname = name
+      node.vm.network "private_network", ip: ip          # réseau privé entre les VM
+      node.vm.provider "vmware_desktop" do |v|
+        v.vmx["displayName"] = name
+        v.vmx["memsize"]     = mem.to_s
+        v.vmx["numvcpus"]    = "2"
+        v.gui = false                                    # VM sans fenêtre
+      end
+    end
+  end
+end
